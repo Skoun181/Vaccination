@@ -1,24 +1,26 @@
-# GHCR development preview; separate from the stable deployment.
-name: petdiary-develop
+# Build the image locally from the corresponding root compose file first; no registry release yet.
+# Development preview only. Isolated from the production Vaccination stack.
+name: vaccination-develop
 services:
-  petdiary:
-    image: ghcr.io/skoun181/petdiary:develop
-    container_name: petdiary-develop
+  vaccination:
+        image: vaccination:develop-local
+    container_name: vaccination-develop
     restart: unless-stopped
     environment:
       COOKIE_SECURE: ${COOKIE_SECURE:-0}
-      PETDIARY_TRUSTED_PROXY_IPS: ${PETDIARY_TRUSTED_PROXY_IPS:-}
-      PETDIARY_OIDC_ISSUER: ${PETDIARY_OIDC_ISSUER:-}
-      PETDIARY_OIDC_CLIENT_ID: ${PETDIARY_OIDC_CLIENT_ID:-}
-      PETDIARY_OIDC_CLIENT_SECRET: ${PETDIARY_OIDC_CLIENT_SECRET:-}
-      PETDIARY_OIDC_REDIRECT_URI: ${PETDIARY_OIDC_REDIRECT_URI:-}
-      PETDIARY_OIDC_GROUP: ${PETDIARY_OIDC_GROUP:-petdiary-admins}
-      PETDIARY_SESSION_IDLE_MINUTES: ${PETDIARY_SESSION_IDLE_MINUTES:-30}
-      PETDIARY_SESSION_MAX_MINUTES: ${PETDIARY_SESSION_MAX_MINUTES:-480}
+      VACCINATION_TRUSTED_PROXY_IPS: ${VACCINATION_TRUSTED_PROXY_IPS:-}
+      VACCINATION_OIDC_ISSUER: ${VACCINATION_OIDC_ISSUER:-}
+      VACCINATION_OIDC_CLIENT_ID: ${VACCINATION_OIDC_CLIENT_ID:-}
+      VACCINATION_OIDC_CLIENT_SECRET: ${VACCINATION_OIDC_CLIENT_SECRET:-}
+      VACCINATION_OIDC_REDIRECT_URI: ${VACCINATION_OIDC_REDIRECT_URI:-}
+      VACCINATION_OIDC_GROUP: ${VACCINATION_OIDC_GROUP:-vaccination-admins}
+      VACCINATION_SESSION_IDLE_MINUTES: ${VACCINATION_SESSION_IDLE_MINUTES:-30}
+      VACCINATION_SESSION_MAX_MINUTES: ${VACCINATION_SESSION_MAX_MINUTES:-480}
+      VACCINATION_SESSION_COOKIE_NAME: vaccination_develop_session
     ports:
-      - "8081:8080"
+      - "8083:8080"
     volumes:
-      - petdiary-develop-data:/data
+      - vaccination-develop-data:/data
     read_only: true
     tmpfs:
       - /tmp:size=64m,mode=1777
@@ -28,5 +30,5 @@ services:
       - no-new-privileges:true
     init: true
 volumes:
-  petdiary-develop-data:
-    name: petdiary-develop-data
+  vaccination-develop-data:
+    name: vaccination-develop-data

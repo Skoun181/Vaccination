@@ -1,10 +1,10 @@
-# 📦 PetDiary: Datenexport, Import und Serverumzug
+# 📦 Vaccination: Datenexport, Import und Serverumzug
 
-**Status:** Ab PetDiary **0.0.5** sind ZIP-Export und -Import im offiziellen Docker-Hub-Image (`skoun181/petdiary:0.0.6` bzw. `stable`) enthalten. Ältere Installationen auf **0.0.4** haben keinen Exportknopf und benötigen den einmaligen Umweg in Abschnitt 6. Der Branch `develop` kann weiterhin separat in einem Testcontainer ausgeführt werden.
+**Status:** Ab Vaccination **0.0.5** sind ZIP-Export und -Import im offiziellen Docker-Hub-Image (`skoun181/vaccination:0.0.6` bzw. `stable`) enthalten. Ältere Installationen auf **0.0.4** haben keinen Exportknopf und benötigen den einmaligen Umweg in Abschnitt 6. Der Branch `develop` kann weiterhin separat in einem Testcontainer ausgeführt werden.
 
 ## 1. Was wird gesichert?
 
-Die portable Datei `petdiary-backup-YYYY-MM-DD-HHMMSS.zip` enthält:
+Die portable Datei `vaccination-backup-YYYY-MM-DD-HHMMSS.zip` enthält:
 
 - Alle Tiere und Profilangaben (inkl. eigener Freitextfelder).
 - Alle Akteneinträge, Impf- und Arzttermine, Medikamente, Einnahmepläne und Erledigt-Häkchen.
@@ -20,7 +20,7 @@ Die portable Datei `petdiary-backup-YYYY-MM-DD-HHMMSS.zip` enthält:
 
 ## 2. Export direkt im Browser (ab 0.0.5)
 
-1. In PetDiary einloggen und **Einstellungen → Daten sichern und umziehen** öffnen.
+1. In Vaccination einloggen und **Einstellungen → Daten sichern und umziehen** öffnen.
 2. Unter **Daten exportieren** das aktuelle Passwort eingeben.
 3. **ZIP-Backup herunterladen** auswählen. Während des Downloads erscheint ein Ladezustand, anschließend eine Rückmeldung.
 4. ZIP auf einem geschützten externen Datenträger sichern. Nicht in öffentlichen Git-Repositories oder ungeschützten Clouds ablegen.
@@ -33,21 +33,21 @@ Die ZIP-Datei muss nicht manuell entpackt werden. Große Installationen brauchen
 1. Die neue Instanz starten, im Browser **ein lokales Admin-Konto erstellen** und einloggen. Das Passwort dieses Kontos gilt nach dem Import weiterhin.
 2. **Einstellungen → Daten sichern und umziehen → Backup importieren** öffnen.
 3. Die zuvor exportierte ZIP wählen, Ziel-Adminpasswort eingeben, `ERSETZEN` eintippen und die Warnung bestätigen.
-4. **Backup importieren und Daten ersetzen** wählen. PetDiary prüft Archivstruktur, Größenlimits, Prüfsumme, SQLite-Integrität, erlaubte Tabellen, Verknüpfungen und Schema-Version **vor** dem Import.
-5. Unmittelbar vor der Datenübernahme erstellt PetDiary intern ein vollständiges Sicherheitsbackup unter `/data/.petdiary-safety-backups/pre-import-....sqlite3`. **Achtung:** Diese lokale Notfallkopie enthält das alte Ziel-Administratorkonto und dessen Token-Hash. Der Ordner wird mit eingeschränkten Dateirechten angelegt; das gesamte Volume muss geschützt bleiben.
+4. **Backup importieren und Daten ersetzen** wählen. Vaccination prüft Archivstruktur, Größenlimits, Prüfsumme, SQLite-Integrität, erlaubte Tabellen, Verknüpfungen und Schema-Version **vor** dem Import.
+5. Unmittelbar vor der Datenübernahme erstellt Vaccination intern ein vollständiges Sicherheitsbackup unter `/data/.vaccination-safety-backups/pre-import-....sqlite3`. **Achtung:** Diese lokale Notfallkopie enthält das alte Ziel-Administratorkonto und dessen Token-Hash. Der Ordner wird mit eingeschränkten Dateirechten angelegt; das gesamte Volume muss geschützt bleiben.
 6. Der Import ersetzt Tier- und Gesundheitsdaten in einer einzigen SQLite-Transaktion. Bei Fehlern werden die Änderungen zurückgerollt; es gibt keinen halb importierten Zustand. Die Ziel-Zugangsdaten bleiben erhalten.
 7. Die Erfolgsmeldung enthält die Zahl der Tiere, Akteneinträge, Fotos und Anhänge sowie den Namen der Sicherheitskopie. Im Anschluss Startseite, Tierprofile, Impfpass, Bilder, Medikamentenkalender und API prüfen. Kein Neustart nötig.
 
-**Wichtig:** Der Import ersetzt die vorhandenen **Anwendungsdaten der Zielinstanz**, nicht nur fehlende Datensätze. Vor dem Überschreiben wichtige Ziel-Daten selbst exportieren. Der normale Import akzeptiert ausschließlich das von PetDiary erzeugte portable ZIP-Format, **keine** Roh-SQLite-Datei und **keine** mit `docker export` erstellte Containerdatei.
+**Wichtig:** Der Import ersetzt die vorhandenen **Anwendungsdaten der Zielinstanz**, nicht nur fehlende Datensätze. Vor dem Überschreiben wichtige Ziel-Daten selbst exportieren. Der normale Import akzeptiert ausschließlich das von Vaccination erzeugte portable ZIP-Format, **keine** Roh-SQLite-Datei und **keine** mit `docker export` erstellte Containerdatei.
 
 ## 4. Unterschied: Image, Stack und Daten
 
 | Bestandteil | Speicherort | Umzug |
 | --- | --- | --- |
 | Anwendungscode | GitHub (`stable`, `develop`) | Git-Klon/Checkout oder Git-Stack |
-| Docker-Image | Docker Hub `skoun181/petdiary:stable` bzw. lokaler Build aus `develop` | Neu herunterladen bzw. bauen |
+| Docker-Image | Docker Hub `skoun181/vaccination:stable` bzw. lokaler Build aus `develop` | Neu herunterladen bzw. bauen |
 | Konfiguration | Compose-Datei, Port-/Proxy-/Firewall-Regeln, ggf. Umgebungsvariablen | Separat übernehmen und anpassen |
-| Persistente Tierdaten | Benanntes Docker-Volume, im Container `/data/petdiary.sqlite3` | Browser-ZIP exportieren/importieren |
+| Persistente Tierdaten | Benanntes Docker-Volume, im Container `/data/vaccination.sqlite3` | Browser-ZIP exportieren/importieren |
 | Zugangsdaten und API-Token | Zielinstanz in SQLite (nicht im portablen Export) | Auf neuer Instanz neu anlegen/konfigurieren |
 
 `docker export` und ein Image-Pull enthalten **keine** Daten aus Docker-Volumes. `docker compose down -v` oder `docker volume rm` können deine Tierakte endgültig löschen – nicht verwenden.
@@ -58,19 +58,19 @@ Die ZIP-Datei muss nicht manuell entpackt werden. Große Installationen brauchen
 
 **In Dockhand (Git-Stack):**
 
-1. Den bestehenden PetDiary-Stable-Stack mit `skoun181/petdiary:stable` unverändert weiterlaufen lassen (Hostport 8080 und altes Volume).
-2. In Dockhand einen **neuen Git-Stack** anlegen, z. B. `petdiary-develop`.
-3. Git-Repository: `https://github.com/Skoun181/PetDiary.git`, Branch **`develop`**, Compose-Datei **`compose.develop.yaml`** aus der Repository-Wurzel. Den Build aus Git/Dockerfile beim Deploy aktivieren.
-4. Deployen. Die Entwicklungsinstanz bekommt den Container `petdiary-develop`, Hostport **8081** und das ausdrücklich getrennte Volume `petdiary-develop-data`.
-5. `http://DEIN-SERVER:8081` öffnen, dort ein eigenes Admin-Konto einrichten. Es ist zunächst **eine leere Testinstanz**.
+1. Den bestehenden Vaccination-Stable-Stack mit `skoun181/vaccination:stable` unverändert weiterlaufen lassen (Hostport 8080 und altes Volume).
+2. In Dockhand einen **neuen Git-Stack** anlegen, z. B. `vaccination-develop`.
+3. Git-Repository: `https://github.com/Skoun181/Vaccination.git`, Branch **`develop`**, Compose-Datei **`compose.develop.yaml`** aus der Repository-Wurzel. Den Build aus Git/Dockerfile beim Deploy aktivieren.
+4. Deployen. Die Entwicklungsinstanz bekommt den Container `vaccination-develop`, Hostport **8081** und das ausdrücklich getrennte Volume `vaccination-develop-data`.
+5. `http://DEIN-SERVER:8083` öffnen, dort ein eigenes Admin-Konto einrichten. Es ist zunächst **eine leere Testinstanz**.
 6. Eine portable Sicherung über die Exportfunktion von Stable (ab 0.0.5) importieren; bei alten 0.0.4-Installationen Abschnitt 6 befolgen. Änderungen in der Testinstanz verändern **nicht** die alten Daten.
 7. Export und Rückimport sowie Fotos, Anhänge, Termine und Medikamente prüfen. Die Originalinstanz auf Port 8080 läuft unverändert weiter.
 
 Alternativ über eine Docker-Konsole auf einem Testhost:
 
 ```sh
-git clone --branch develop https://github.com/Skoun181/PetDiary.git
-cd PetDiary
+git clone --branch develop https://github.com/Skoun181/Vaccination.git
+cd Vaccination
 docker compose -f compose.develop.yaml up -d --build
 ```
 
@@ -84,32 +84,32 @@ Befehle auf einem Rechner mit Docker-Zugriff auf den alten Host (z. B. per Docke
 
 ```sh
 # 1. Online-Snapshot der alten SQLite-Datenbank im bestehenden Volume:
-docker exec petdiary python -c 'import sqlite3; s=sqlite3.connect("/data/petdiary.sqlite3"); d=sqlite3.connect("/data/migration-source.sqlite3"); s.backup(d); d.close(); s.close()'
+docker exec vaccination python -c 'import sqlite3; s=sqlite3.connect("/data/vaccination.sqlite3"); d=sqlite3.connect("/data/migration-source.sqlite3"); s.backup(d); d.close(); s.close()'
 
 # 2. Snapshot herunterladen (enthält NOCH Passwort-/Token-Hashes!):
-docker cp petdiary:/data/migration-source.sqlite3 ./migration-source.sqlite3
+docker cp vaccination:/data/migration-source.sqlite3 ./migration-source.sqlite3
 
 # 3. Das neue Portable-Backup-Skript aus develop beziehen:
-curl -fsSL https://raw.githubusercontent.com/Skoun181/PetDiary/develop/backups.py -o backups.py
+curl -fsSL https://raw.githubusercontent.com/Skoun181/Vaccination/develop/backups.py -o backups.py
 
 # 4. Ein ZIP ohne Admin-Konto, Schlüssel und API-Token erzeugen:
 python3 backups.py export --database ./migration-source.sqlite3 --output-dir . --app-version 0.0.4
 
 # 5. Temporären Snapshot im Container entfernen:
-docker exec petdiary rm /data/migration-source.sqlite3
+docker exec vaccination rm /data/migration-source.sqlite3
 ```
 
-Das Skript benötigt nur Python 3 und dessen Standardbibliothek. Jetzt liegt eine `petdiary-backup-....zip` bereit, die du über **`http://DEIN-SERVER:8081 → Einstellungen → Daten sichern und umziehen`** importieren kannst.
+Das Skript benötigt nur Python 3 und dessen Standardbibliothek. Jetzt liegt eine `vaccination-backup-....zip` bereit, die du über **`http://DEIN-SERVER:8083 → Einstellungen → Daten sichern und umziehen`** importieren kannst.
 
 **Sicherheits-Hinweis:** Die zwischenzeitlich gespeicherte Rohdatei `migration-source.sqlite3` enthält ursprüngliche Anmeldedaten, Session-Secret und Token-Hashes. Schütze sie besonders gut und entferne sie nach erfolgreichem ZIP-Export aus dem unverschlüsselten Arbeitsverzeichnis. Auf SSDs ist Dateilöschen nicht zwangsläufig ein sicheres Überschreiben.
 
-Falls nur die Dockhand-Weboberfläche verfügbar ist und du keinen Docker-Host-Zugriff hast, nutze die Dockhand-Container-Konsole zum Erstellen des Snapshots; für dessen Übertragung auf deinen Rechner kann zusätzlich ein Dateimanager oder Docker-Zugriff notwendig sein. **Nicht** ersatzweise denselben laufenden SQLite-Datenträger in zwei PetDiary-Containern gleichzeitig beschreibbar einhängen.
+Falls nur die Dockhand-Weboberfläche verfügbar ist und du keinen Docker-Host-Zugriff hast, nutze die Dockhand-Container-Konsole zum Erstellen des Snapshots; für dessen Übertragung auf deinen Rechner kann zusätzlich ein Dateimanager oder Docker-Zugriff notwendig sein. **Nicht** ersatzweise denselben laufenden SQLite-Datenträger in zwei Vaccination-Containern gleichzeitig beschreibbar einhängen.
 
 ## 7. Auf einen neuen Server / Rechner umziehen
 
 1. Quellinstallation sichern – bei 0.0.4 über Abschnitt 6, ab 0.0.5 direkt über **Daten exportieren**.
 2. ZIP auf den neuen Rechner übertragen (z. B. USB oder sichere Dateiübertragung).
-3. Docker Engine/Compose installieren oder in Dockhand einen neuen PetDiary-Stack mit dem veröffentlichten Image **`skoun181/petdiary:0.0.6`** anlegen. Nur für experimentelle Entwicklung `develop` und `compose.develop.yaml` bauen.
+3. Docker Engine/Compose installieren oder in Dockhand einen neuen Vaccination-Stack mit dem veröffentlichten Image **`skoun181/vaccination:0.0.6`** anlegen. Nur für experimentelle Entwicklung `develop` und `compose.develop.yaml` bauen.
 4. **Neues leeres Volume** unter `/data` anlegen, Container starten, Browser-Ersteinrichtung mit neuen Zugangsdaten durchführen.
 5. ZIP über das neue Browserformular importieren, anschließend alle Daten und Dateien prüfen.
 6. Portfreigabe/Reverse Proxy und Home-Assistant-REST-URL bei Bedarf auf die neue IP/Port ändern. Einen neuen API-Token nur erzeugen, wenn noch keiner in der Zielinstanz existiert.
@@ -117,30 +117,30 @@ Falls nur die Dockhand-Weboberfläche verfügbar ist und du keinen Docker-Host-Z
 
 ### Docker Compose für einen optionalen separaten Entwicklungscontainer
 
-[compose.develop.yaml](../compose.develop.yaml) verwendet `build: .`, Hostport 8081 und `petdiary-develop-data:/data`. Der `stable`-Stack auf Hostport 8080 bleibt unberührt. Wenn du eine produktive Installation später auf develop umstellen willst, **niemals unbemerkt auf ein neues leeres Volume wechseln**.
+[compose.develop.yaml](../compose.develop.yaml) verwendet `build: .`, Hostport 8081 und `vaccination-develop-data:/data`. Der `stable`-Stack auf Hostport 8080 bleibt unberührt. Wenn du eine produktive Installation später auf develop umstellen willst, **niemals unbemerkt auf ein neues leeres Volume wechseln**.
 
 ### Fortgeschritten: Develop mit dem bisherigen Volume statt isolierter Testkopie
 
 Nur mit zusätzlichem **externen Backup** der Originaldaten. Zuerst `stable` stoppen (Volume **nicht** löschen), den tatsächlichen Namen des bisherigen Volumes aus **Dockhand → Container → Mounts** oder über den Befehl ermitteln:
 
 ```sh
-docker inspect petdiary --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}'
+docker inspect vaccination --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}'
 ```
 
 In einer Git-basierten `develop`-Compose-Datei das alte Volume dann ausdrücklich als **external** einbinden, z. B.:
 
 ```yaml
-name: petdiary-develop-live
+name: vaccination-develop-live
 services:
-  petdiary:
+  vaccination:
     build: .
-    image: petdiary:develop-local
-    container_name: petdiary-develop
+    image: vaccination:develop-local
+    container_name: vaccination-develop
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "8080:8082"
     volumes:
-      - existing-petdiary-data:/data
+      - existing-vaccination-data:/data
     read_only: true
     tmpfs:
       - /tmp:size=64m,mode=1777
@@ -148,7 +148,7 @@ services:
     security_opt: [no-new-privileges:true]
     init: true
 volumes:
-  existing-petdiary-data:
+  existing-vaccination-data:
     external: true
     name: TATSÄCHLICHER_EXISTIERENDER_VOLUME_NAME
 ```
@@ -157,18 +157,18 @@ volumes:
 
 ## 8. Interne Sicherheitskopie nach einem Import wiederherstellen (Notfall)
 
-Die vor jedem Import automatisch angelegte `/data/.petdiary-safety-backups/pre-import-....sqlite3` ist **keine portable ZIP-Datei**, sondern eine vollständige Momentaufnahme der **Zielinstanz inklusive deren Zugangsdaten**.
+Die vor jedem Import automatisch angelegte `/data/.vaccination-safety-backups/pre-import-....sqlite3` ist **keine portable ZIP-Datei**, sondern eine vollständige Momentaufnahme der **Zielinstanz inklusive deren Zugangsdaten**.
 
-Für eine manuelle Wiederherstellung muss der betreffende PetDiary-Container gestoppt sein. Beispiel für das isolierte Entwicklungsvolume (DATEINAME ersetzen), nur wenn du bewusst vollständig auf den Zustand vor dem Import zurückgehen willst:
+Für eine manuelle Wiederherstellung muss der betreffende Vaccination-Container gestoppt sein. Beispiel für das isolierte Entwicklungsvolume (DATEINAME ersetzen), nur wenn du bewusst vollständig auf den Zustand vor dem Import zurückgehen willst:
 
 ```sh
-docker stop petdiary-develop
-docker run --rm --user 10001:10001 -v petdiary-develop-data:/data python:3.12-slim \
-  python -c 'import sqlite3; s=sqlite3.connect("/data/.petdiary-safety-backups/DATEINAME.sqlite3"); d=sqlite3.connect("/data/petdiary.sqlite3"); s.backup(d); d.close(); s.close()'
-docker start petdiary-develop
+docker stop vaccination-develop
+docker run --rm --user 10001:10001 -v vaccination-develop-data:/data python:3.12-slim \
+  python -c 'import sqlite3; s=sqlite3.connect("/data/.vaccination-safety-backups/DATEINAME.sqlite3"); d=sqlite3.connect("/data/vaccination.sqlite3"); s.backup(d); d.close(); s.close()'
+docker start vaccination-develop
 ```
 
-Danach `/healthz`, Anmeldung und alle Tierakten prüfen. PetDiary bewahrt automatisch maximal fünf solcher internen Sicherheitskopien auf. Sie enthalten sensible Daten; nach erfolgreich geprüftem Import und zusätzlicher externer Sicherung können nicht mehr benötigte Kopien manuell gelöscht werden.
+Danach `/healthz`, Anmeldung und alle Tierakten prüfen. Vaccination bewahrt automatisch maximal fünf solcher internen Sicherheitskopien auf. Sie enthalten sensible Daten; nach erfolgreich geprüftem Import und zusätzlicher externer Sicherung können nicht mehr benötigte Kopien manuell gelöscht werden.
 
 ## 9. Technische Grenzen und Sicherheit
 
@@ -177,7 +177,7 @@ Danach `/healthz`, Anmeldung und alle Tierakten prüfen. PetDiary bewahrt automa
 - Die Datenübernahme verwendet eine SQLite-Transaktion. Wenn sie fehlschlägt, bleibt die bisherige Akte erhalten.
 - Export und Import verlangen eine gültige Sitzung, CSRF-Schutz und erneute Eingabe des Adminpassworts. Import zusätzlich eine ausdrückliche Ersetzungsbestätigung.
 - Metadaten und Fehler werden ohne Passwörter, Tokens oder Datei-Inhalte geloggt; detaillierte Serverfehler erscheinen nur in den Logs.
-- Alle persistenten Daten einschließlich Uploads liegen in `/data/petdiary.sqlite3`. Das normale Compose bindet ein benanntes Volume ein. Der Container selbst ist austauschbar.
+- Alle persistenten Daten einschließlich Uploads liegen in `/data/vaccination.sqlite3`. Das normale Compose bindet ein benanntes Volume ein. Der Container selbst ist austauschbar.
 - **Kein Merge nach `stable`**, solange dieser Entwicklungsstand nicht vollständig getestet und freigegeben wurde.
 
 

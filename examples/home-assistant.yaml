@@ -1,17 +1,17 @@
 # In configuration.yaml übernehmen bzw. mit vorhandenem rest: zusammenführen.
 # In secrets.yaml:
-# petdiary_url: "http://PETDIARY-SERVER:8080/api/v1/reminders?days=365"
-# petdiary_authorization: "Bearer DEIN_API_TOKEN"
+# vaccination_url: "http://VACCINATION-SERVER:8082/api/v1/reminders?days=365"
+# vaccination_authorization: "Bearer DEIN_API_TOKEN"
 # Nach Möglichkeit HTTPS verwenden.
 rest:
-  - resource: !secret petdiary_url
+  - resource: !secret vaccination_url
     headers:
-      Authorization: !secret petdiary_authorization
+      Authorization: !secret vaccination_authorization
     scan_interval: 300
     timeout: 10
     sensor:
-      - name: "PetDiary Erinnerungen"
-        unique_id: petdiary_reminders
+      - name: "Vaccination Erinnerungen"
+        unique_id: vaccination_reminders
         value_template: "{{ value_json.count }}"
         json_attributes:
           - reminders
@@ -20,7 +20,7 @@ rest:
           - due_today
           - as_of
         icon: mdi:paw
-      - name: "PetDiary Überfällig"
-        unique_id: petdiary_overdue
+      - name: "Vaccination Überfällig"
+        unique_id: vaccination_overdue
         value_template: "{{ value_json.overdue }}"
         icon: mdi:calendar-alert

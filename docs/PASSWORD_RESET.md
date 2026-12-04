@@ -2,27 +2,27 @@
 
 [Zurück zur README](../README.md)
 
-PetDiary speichert den Passwort-Hash im persistenten SQLite-Datenvolume. Das Löschen des Volumes wäre deshalb der falsche Weg. Ab Version 0.0.1 steht ein lokales interaktives Wiederherstellungswerkzeug bereit.
+Vaccination speichert den Passwort-Hash im persistenten SQLite-Datenvolume. Das Löschen des Volumes wäre deshalb der falsche Weg. Ab Version 0.0.1 steht ein lokales interaktives Wiederherstellungswerkzeug bereit.
 
 ## Docker Compose
 
 Auf dem Docker-Host im Projektordner ausführen:
 
 ```sh
-docker compose exec petdiary python /app/reset_password.py
+docker compose exec vaccination python /app/reset_password.py
 ```
 
 Alternativ mit dem Container-Namen:
 
 ```sh
-docker exec -it petdiary python /app/reset_password.py
+docker exec -it vaccination python /app/reset_password.py
 ```
 
 Gib zweimal das neue Passwort ein (12–256 Zeichen). Die Eingabe bleibt unsichtbar. Das Werkzeug bestätigt den bestehenden Benutzernamen. Anschließend kannst du dich im Browser damit anmelden. Es wird kein neuer Account erzeugt.
 
 ## Portainer oder Dockhand
 
-Öffne den laufenden PetDiary-Container und dessen interaktive Konsole (Shell mit TTY). Starte:
+Öffne den laufenden Vaccination-Container und dessen interaktive Konsole (Shell mit TTY). Starte:
 
 ```sh
 python /app/reset_password.py

@@ -1,13 +1,13 @@
 # In configuration.yaml übernehmen; vorhandenen rest:-Abschnitt zusammenführen.
 rest:
-  - resource: !secret petdiary_url
+  - resource: !secret vaccination_url
     headers:
-      Authorization: !secret petdiary_authorization
+      Authorization: !secret vaccination_authorization
     scan_interval: 300
     timeout: 10
     sensor:
-      - name: "PetDiary Erinnerungen"
-        unique_id: petdiary_reminders
+      - name: "Vaccination Erinnerungen"
+        unique_id: vaccination_reminders
         value_template: "{{ value_json.count }}"
         json_attributes:
           - reminders
@@ -16,19 +16,19 @@ rest:
           - due_today
           - as_of
         icon: mdi:paw
-      - name: "PetDiary Überfällig"
-        unique_id: petdiary_overdue
+      - name: "Vaccination Überfällig"
+        unique_id: vaccination_overdue
         value_template: "{{ value_json.overdue }}"
         icon: mdi:calendar-alert
 
-  - resource: !secret petdiary_medication_url
+  - resource: !secret vaccination_medication_url
     headers:
-      Authorization: !secret petdiary_authorization
+      Authorization: !secret vaccination_authorization
     scan_interval: 60
     timeout: 10
     sensor:
-      - name: "PetDiary Medikamente heute"
-        unique_id: petdiary_medications_today
+      - name: "Vaccination Medikamente heute"
+        unique_id: vaccination_medications_today
         value_template: "{{ value_json.count }}"
         json_attributes:
           - medications
@@ -36,7 +36,7 @@ rest:
           - due_count
           - timezone
         icon: mdi:pill
-      - name: "PetDiary Medikamente fällig"
-        unique_id: petdiary_medications_due
+      - name: "Vaccination Medikamente fällig"
+        unique_id: vaccination_medications_due
         value_template: "{{ value_json.due_count }}"
         icon: mdi:clock-alert-outline

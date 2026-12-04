@@ -57,7 +57,7 @@ def create_app(config=None):
     app = Flask(__name__)
     app.config.update(DATA_DIR=os.getenv("DATA_DIR", "/data"),
         TZ=os.getenv("TZ","Europe/Berlin"), MAX_CONTENT_LENGTH=55*1024*1024,
-        SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict",
+        SESSION_COOKIE_NAME=os.getenv("VACCINATION_SESSION_COOKIE_NAME", "vaccination_session"), SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict",
         SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE","0")=="1",
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8), SESSION_REFRESH_EACH_REQUEST=False)
     if config:

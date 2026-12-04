@@ -1,27 +1,27 @@
 # Authentik (OIDC) und Sitzungen – ab 0.0.7
 
-PetDiary bleibt eine Einzel-Admin-Installation. OIDC ist optional. Jedes Mitglied der
-explizit erlaubten Gruppe erhält Zugriff auf dieselben Tierdaten und dieselben
+Vaccination bleibt eine Einzel-Admin-Installation. OIDC ist optional. Jedes Mitglied der
+explizit erlaubten Gruppe erhält Zugriff auf dieselben Gesundheitsdaten von Menschen und Tieren und dieselben
 Anwendungsrechte wie der lokale Administrator. Es werden keine separaten Konten
 oder Datenbestände erzeugt. Benutze daher eine dedizierte Admin-Gruppe, keine
 allgemeine Benutzergruppe. Lokale Ersteinrichtung und Passwort-Anmeldung bleiben
 erhalten. Passwortwechsel, API-Token-Verwaltung und Backup/Restore benötigen
 weiterhin das aktuelle **lokale** Admin-Passwort, auch nach einem OIDC-Login.
 
-Unter PetDiary 0.0.7 findest du unter **Einstellungen → SSO / authentik** die tatsächlich geladenen Werte, den Konfigurationsstatus und die Session-Timeouts. Über **?** öffnest du die integrierte Schritt-für-Schritt-Hilfe. Secrets werden nicht angezeigt; die Einrichtung erfolgt weiterhin im Docker-Stack.
+Unter Vaccination 0.0.7 findest du unter **Einstellungen → SSO / authentik** die tatsächlich geladenen Werte, den Konfigurationsstatus und die Session-Timeouts. Über **?** öffnest du die integrierte Schritt-für-Schritt-Hilfe. Secrets werden nicht angezeigt; die Einrichtung erfolgt weiterhin im Docker-Stack.
 
 ## Authentik vorbereiten
 
-1. Gruppe `petdiary-admins` erstellen; ausschließlich gewünschte Admins hinzufügen.
-2. Anwendung PetDiary mit Slug `petdiary` und OAuth2/OpenID-Provider
+1. Gruppe `vaccination-admins` erstellen; ausschließlich gewünschte Admins hinzufügen.
+2. Anwendung Vaccination mit Slug `vaccination` und OAuth2/OpenID-Provider
    erstellen. Client-Typ Confidential, Authorization Code, PKCE S256.
 3. Gültigen RSA-Signaturschlüssel wählen, Encryption Key leer lassen; Issuer-Modus pro Provider (nicht global).
-4. Exakte Strict Redirect URI: `https://<petdiary-host>/auth/oidc/callback`.
-   Keine Wildcards. PetDiary muss über HTTPS erreichbar sein.
+4. Exakte Strict Redirect URI: `https://<vaccination-host>/auth/oidc/callback`.
+   Keine Wildcards. Vaccination muss über HTTPS erreichbar sein.
 5. Scope Mappings `openid` und `profile` aktivieren. Der signierte ID-Token muss
    `groups` als Liste der Gruppennamen enthalten (Standard-Profil-Mapping).
    Dazu unter Advanced protocol settings die Option Include claims in ID token aktivieren.
-6. Die Anwendung an `petdiary-admins` binden. Keine zusätzlichen Freigaben.
+6. Die Anwendung an `vaccination-admins` binden. Keine zusätzlichen Freigaben.
    Client-ID und Client-Secret in Dockhand als Umgebungsvariablen setzen.
 
 ## Docker konfigurieren (Beispiel)
@@ -31,20 +31,20 @@ Vor dem Update die Datenbank sichern und das bestehende Volume beibehalten. Stab
 ```yaml
 environment:
   COOKIE_SECURE: "1"
-  PETDIARY_OIDC_ISSUER: "https://authentik.example.org/application/o/petdiary/"
-  PETDIARY_OIDC_CLIENT_ID: "petdiary"
-  PETDIARY_OIDC_CLIENT_SECRET: "${PETDIARY_OIDC_CLIENT_SECRET}"
-  PETDIARY_OIDC_REDIRECT_URI: "https://petdiary.example.org/auth/oidc/callback"
-  PETDIARY_OIDC_GROUP: "petdiary-admins"
-  PETDIARY_SESSION_IDLE_MINUTES: "30"
-  PETDIARY_SESSION_MAX_MINUTES: "480"
+  VACCINATION_OIDC_ISSUER: "https://authentik.example.org/application/o/vaccination/"
+  VACCINATION_OIDC_CLIENT_ID: "vaccination"
+  VACCINATION_OIDC_CLIENT_SECRET: "${VACCINATION_OIDC_CLIENT_SECRET}"
+  VACCINATION_OIDC_REDIRECT_URI: "https://vaccination.example.org/auth/oidc/callback"
+  VACCINATION_OIDC_GROUP: "vaccination-admins"
+  VACCINATION_SESSION_IDLE_MINUTES: "30"
+  VACCINATION_SESSION_MAX_MINUTES: "480"
 ```
 
 Issuer exakt aus dem Discovery-Dokument übernehmen (inkl. abschließendem Slash,
 falls vorhanden); HTTPS-Host und Client-ID anpassen. Secret in den Stack-Variablen
 hinterlegen, nicht committen. Der Container muss authentik per DNS und vertrauenswürdigem
 HTTPS erreichen können. Keine TLS-Prüfung abschalten. Mit Secure-Cookie ist auch
-der lokale Login über HTTPS zu verwenden. Reverse Proxy auf den tatsächlich veröffentlichten PetDiary-Port
+der lokale Login über HTTPS zu verwenden. Reverse Proxy auf den tatsächlich veröffentlichten Vaccination-Port
 weiterleiten; keine Host-Header-basierte Redirect-URI.
 
 Sind die OIDC-Einstellungen leer oder unvollständig, wird der OIDC-Login nicht
@@ -59,7 +59,7 @@ Prüfung bei jedem geschützten Request, Browser-Weiterleitung zur Loginseite be
 Ablauf. Echte Browser-Interaktionen können die Inaktivitätsfrist erneuern,
 Statusabfragen und Home-Assistant-API nicht. Alte Sitzungen ohne Zeitstempel
 werden bei der ersten Anfrage nach dem Upgrade ungültig. Offene ungespeicherte
-Formulare können bei Ablauf verloren gehen. Die Abmeldung betrifft nur PetDiary;
+Formulare können bei Ablauf verloren gehen. Die Abmeldung betrifft nur Vaccination;
 eine zentrale authentik-SSO-Sitzung kann bestehen bleiben. Gruppen werden beim
 OIDC-Login geprüft, nicht kontinuierlich. Geänderte Gruppenmitgliedschaft greift
 spätestens bei der nächsten Anmeldung bzw. nach maximaler Sitzungsdauer.

@@ -1,0 +1,18 @@
+# Merge into the existing Home Assistant configuration.yaml, not a second rest: block.
+# secrets.yaml:
+# vaccination_person_url: "https://vaccination.example/api/v1/vaccinations?days=365&profile_type=person"
+# vaccination_authorization: "Bearer <API_TOKEN>"
+# Sensitive health data: restrict access; consider excluding this sensor from recorder.
+rest:
+  - resource: !secret vaccination_person_url
+    headers:
+      Authorization: !secret vaccination_authorization
+    scan_interval: 900
+    sensor:
+      - name: "Vaccination Personen Impfungen"
+        unique_id: vaccination_person_vaccinations
+        value_template: "{{ value_json.count }}"
+        json_attributes:
+          - next
+          - next_by_profile
+          - overdue

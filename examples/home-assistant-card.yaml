@@ -6,28 +6,28 @@ cards:
     square: false
     cards:
       - type: tile
-        entity: sensor.petdiary_erinnerungen
+        entity: sensor.vaccination_erinnerungen
         name: Erinnerungen
         icon: mdi:paw
         color: primary
       - type: tile
-        entity: sensor.petdiary_uberfallig
+        entity: sensor.vaccination_uberfallig
         name: Überfällig
         color: red
       - type: tile
-        entity: sensor.petdiary_medikamente_heute
+        entity: sensor.vaccination_medikamente_heute
         name: Medikamente heute
         color: green
       - type: tile
-        entity: sensor.petdiary_medikamente_fallig
+        entity: sensor.vaccination_medikamente_fallig
         name: Medikamente fällig
         color: orange
   - type: markdown
     title: 📅 Kommende Erinnerungen
     content: |
-      {% set rows = state_attr('sensor.petdiary_erinnerungen', 'reminders') %}
-      {% if rows is none or not has_value('sensor.petdiary_erinnerungen') %}
-      ⚠️ PetDiary ist derzeit nicht verfügbar.
+      {% set rows = state_attr('sensor.vaccination_erinnerungen', 'reminders') %}
+      {% if rows is none or not has_value('sensor.vaccination_erinnerungen') %}
+      ⚠️ Vaccination ist derzeit nicht verfügbar.
       {% elif not rows %}
       ✅ Keine offenen Erinnerungen.
       {% else %}
@@ -54,9 +54,9 @@ cards:
   - type: markdown
     title: 💊 Medikamentenplan heute
     content: |
-      {% set rows = state_attr('sensor.petdiary_medikamente_heute', 'medications') %}
-      {% if rows is none or not has_value('sensor.petdiary_medikamente_heute') %}
-      ⚠️ PetDiary ist derzeit nicht verfügbar.
+      {% set rows = state_attr('sensor.vaccination_medikamente_heute', 'medications') %}
+      {% if rows is none or not has_value('sensor.vaccination_medikamente_heute') %}
+      ⚠️ Vaccination ist derzeit nicht verfügbar.
       {% elif not rows %}
       ✅ Keine Medikamente für heute geplant.
       {% else %}
@@ -81,8 +81,8 @@ cards:
       {% endfor %}
       {% endif %}
   - type: button
-    name: PetDiary öffnen
+    name: Vaccination öffnen
     icon: mdi:paw
     tap_action:
       action: url
-      url_path: http://PETDIARY-SERVER:8080
+      url_path: http://VACCINATION-SERVER:8082

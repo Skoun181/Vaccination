@@ -1,13 +1,24 @@
-# Requires a published registry image. See README before using.
+# Build the image locally from the corresponding root compose file first; no registry release yet.
 services:
-  petdiary:
-    image: skoun181/petdiary:latest
-    container_name: petdiary
+  vaccination:
+        image: vaccination:local
+    container_name: vaccination
     restart: unless-stopped
+    environment:
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}
+      VACCINATION_TRUSTED_PROXY_IPS: ${VACCINATION_TRUSTED_PROXY_IPS:-}
+      VACCINATION_OIDC_ISSUER: ${VACCINATION_OIDC_ISSUER:-}
+      VACCINATION_OIDC_CLIENT_ID: ${VACCINATION_OIDC_CLIENT_ID:-}
+      VACCINATION_OIDC_CLIENT_SECRET: ${VACCINATION_OIDC_CLIENT_SECRET:-}
+      VACCINATION_OIDC_REDIRECT_URI: ${VACCINATION_OIDC_REDIRECT_URI:-}
+      VACCINATION_OIDC_GROUP: ${VACCINATION_OIDC_GROUP:-vaccination-admins}
+      VACCINATION_SESSION_IDLE_MINUTES: ${VACCINATION_SESSION_IDLE_MINUTES:-30}
+      VACCINATION_SESSION_MAX_MINUTES: ${VACCINATION_SESSION_MAX_MINUTES:-480}
+      VACCINATION_SESSION_COOKIE_NAME: vaccination_session
     ports:
-      - "8080:8080"
+      - "8082:8080"
     volumes:
-      - petdiary-data:/data
+      - vaccination-data:/data
     read_only: true
     tmpfs:
       - /tmp:size=64m,mode=1777
@@ -17,4 +28,4 @@ services:
       - no-new-privileges:true
     init: true
 volumes:
-  petdiary-data:
+  vaccination-data:
