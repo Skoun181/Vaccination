@@ -65,7 +65,7 @@
 <h3>Backup importieren</h3>
 <p class="backup-danger"><strong>Achtung: Der Import ersetzt alle vorhandenen Profil- und Gesundheitsdaten dieser Instanz.</strong> Bestehende Admin-Zugangsdaten und der Home-Assistant-API-Token dieser Instanz bleiben erhalten. Vor dem Import erstellt Vaccination automatisch eine interne Sicherheitskopie der Datenbank.</p>
 <form method="post" action="{{ url_for('backup_import') }}" enctype="multipart/form-data" data-backup="import">{{ csrf_field() }}
-<label>Vaccination-Backup (.zip, maximal 256 MiB)<input type="file" name="backup" accept=".zip,application/zip" required></label>
+<label>Vaccination- oder PetDiary-Backup (.zip, maximal 256 MiB)<input type="file" name="backup" accept=".zip,application/zip" required></label>
 <label>Aktuelles Passwort<input type="password" name="current_password" autocomplete="current-password" maxlength="256" required></label>
 <label>Zur Bestätigung ERSETZEN eintippen<input type="text" name="confirm_text" required pattern="ERSETZEN" autocomplete="off" placeholder="ERSETZEN"></label>
 <label class="backup-check"><input type="checkbox" name="confirm_overwrite" value="yes" required><span>Mir ist bewusst, dass alle vorhandenen Profil- und Gesundheitsdaten dieser Instanz ersetzt werden.</span></label>

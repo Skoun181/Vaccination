@@ -33,7 +33,8 @@ SCHEMA2_TABLES = LEGACY_TABLES + ("costs",)
 BACKUP_TABLES = SCHEMA2_TABLES + ("cost_records",)
 TABLES_BY_VERSION = {1: LEGACY_TABLES, 2: SCHEMA2_TABLES, 3: BACKUP_TABLES, 4: BACKUP_TABLES}
 DELETE_ORDER = ("cost_records", "costs", "dose_checks", "attachments", "pet_photos", "records", "pets", "products")
-BACKUP_MEMBERS = {"manifest.json", "vaccination.sqlite3"}
+BACKUP_DATABASES = {BACKUP_FORMAT: "vaccination.sqlite3", "petdiary-portable": "petdiary.sqlite3"}
+BACKUP_MEMBERS = {"manifest.json", BACKUP_DATABASES[BACKUP_FORMAT]}
 SAFETY_FOLDER = ".vaccination-safety-backups"
 CHUNK = 1024 * 1024
 
@@ -119,8 +120,8 @@ def _verify_tables(source, destination):
 
 
 def _safe_manifest(manifest):
-    if not isinstance(manifest, dict) or manifest.get("format") != BACKUP_FORMAT:
-        raise BackupError("Das ist keine gültige Vaccination-Sicherungsdatei.")
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("format"), str) or manifest["format"] not in BACKUP_DATABASES:
+        raise BackupError("Das ist keine gültige Vaccination- oder PetDiary-Sicherungsdatei.")
     if type(manifest.get("format_version")) is not int or manifest["format_version"] != FORMAT_VERSION:
         raise BackupError("Die Sicherungsversion wird nicht unterstützt.")
     if type(manifest.get("schema_version")) is not int or manifest["schema_version"] not in TABLES_BY_VERSION:
@@ -219,7 +220,8 @@ def _inspect_archive(archive, dest):
     try:
         with zipfile.ZipFile(archive, "r", allowZip64=True) as zipped:
             entries = zipped.infolist()
-            if len(entries) != 2 or {item.filename for item in entries} != BACKUP_MEMBERS:
+            members = {item.filename for item in entries}
+            if len(entries) != 2 or not any(members == {"manifest.json", name} for name in BACKUP_DATABASES.values()):
                 raise BackupError("Das ZIP enthält unerwartete Dateien.")
             for info in entries:
                 # Exact-member allowlist forbids paths, traversal and duplicate entries.
@@ -238,9 +240,12 @@ def _inspect_archive(archive, dest):
             except (UnicodeError, json.JSONDecodeError):
                 raise BackupError("Die ZIP-Metadaten sind ungültig.")
             _safe_manifest(manifest)
+            database_member = BACKUP_DATABASES[manifest["format"]]
+            if members != {"manifest.json", database_member}:
+                raise BackupError("ZIP-Dateiname und Backup-Format stimmen nicht überein.")
             total = 0
             digest = hashlib.sha256()
-            with zipped.open("vaccination.sqlite3") as source, dest.open("xb") as destination:
+            with zipped.open(database_member) as source, dest.open("xb") as destination:
                 dest.chmod(0o600)
                 for block in iter(lambda: source.read(CHUNK), b""):
                     total += len(block)
@@ -324,7 +329,7 @@ def restore_portable_backup(file, database, data_dir, default_products):
     SQLite transaction keeps the previous state intact if any insertion fails.
     """
     if not file or not file.filename or not file.filename.lower().endswith(".zip"):
-        raise BackupError("Bitte eine von Vaccination exportierte ZIP-Datei auswählen.")
+        raise BackupError("Bitte eine von Vaccination oder PetDiary exportierte ZIP-Datei auswählen.")
     temporary = tempfile.TemporaryDirectory(prefix=".vaccination-import-", dir=data_dir)
     try:
         folder = Path(temporary.name)

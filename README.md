@@ -18,6 +18,7 @@ Open http://localhost:8083. The application uses port 8080 internally and an iso
 
 - Animal profiles and person profiles, separate profile cards, private vaccination records, reminders and medication calendar.
 - Local database, PDFs, attachments and backups inherited from PetDiary.
+- Import portable PetDiary ZIP backups (format v1, database schemas 1–4) directly in Settings → Backups. Import replaces all existing profile and health records; destination credentials and API token remain unchanged. A local safety snapshot is created before replacement.
 - Human product suggestions currently come only from previously documented human records. This is **not a complete or authoritative human medicine/vaccine database**. A full catalogue requires a defined country/market, reliable licensed data and an update process. Manual entry remains available.
 - [Home Assistant](docs/HOME_ASSISTANT.md): token-protected reminder and medication APIs, plus `/api/v1/vaccinations` with optional `profile_type=person`, `profile_id` and `days`. See [example YAML](examples/home-assistant-vaccinations.yaml).
 - [authentik / OIDC](docs/AUTHENTIK.md): optional HTTPS single-admin group configuration via `VACCINATION_OIDC_*` environment variables. All allowed group members currently have access to all profiles; persons are records, not independent logins. Do not grant the group broadly.

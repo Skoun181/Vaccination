@@ -352,6 +352,12 @@ class VaccinationTest(unittest.TestCase):
         return result
 
     def test_portable_backup_roundtrip_and_destination_credentials(self):
+        self._backup_roundtrip(legacy=False)
+
+    def test_petdiary_backup_roundtrip_and_destination_credentials(self):
+        self._backup_roundtrip(legacy=True)
+
+    def _backup_roundtrip(self, legacy):
         import hashlib
         import json
         import sqlite3
@@ -395,6 +401,14 @@ class VaccinationTest(unittest.TestCase):
                 self.assertEqual(con.execute("SELECT count(*) FROM app_settings").fetchone()[0],0)
                 self.assertEqual(con.execute("SELECT count(*) FROM attachments").fetchone()[0],1)
                 self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0],4)
+        if legacy:
+            # PetDiary v1 export uses the same database schema and checksums,
+            # but a different manifest format and exact SQLite member name.
+            converted=io.BytesIO()
+            with zipfile.ZipFile(converted,"w",compression=zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr("manifest.json",json.dumps({**meta,"format":"petdiary-portable"}))
+                archive.writestr("petdiary.sqlite3",raw)
+            exported=converted.getvalue()
         with tempfile.TemporaryDirectory() as newdir:
             newapp=create_app(dict(TESTING=True,DATA_DIR=newdir))
             other=newapp.test_client()
@@ -463,6 +477,13 @@ class VaccinationTest(unittest.TestCase):
             ("wrong-hash.zip",modified_zip({**manifest,"database_sha256":"0"*64})),
             ("future-schema.zip",modified_zip({**manifest,"schema_version":99})),
             ("traversal.zip",modified_zip(manifest,badname="../vaccination.sqlite3")),
+            ("petdiary-wrong-hash.zip",modified_zip({**manifest,"format":"petdiary-portable","database_sha256":"0"*64},badname="petdiary.sqlite3")),
+            ("petdiary-wrong-name.zip",modified_zip({**manifest,"format":"petdiary-portable"})),
+            ("vaccination-wrong-name.zip",modified_zip(manifest,badname="petdiary.sqlite3")),
+            ("unknown-format.zip",modified_zip({**manifest,"format":"unknown-portable"})),
+            ("invalid-format-type.zip",modified_zip({**manifest,"format":[]})),
+            ("petdiary-future-schema.zip",modified_zip({**manifest,"format":"petdiary-portable","schema_version":99},badname="petdiary.sqlite3")),
+            ("petdiary-traversal.zip",modified_zip({**manifest,"format":"petdiary-portable"},badname="../petdiary.sqlite3")),
             ("not-zip.zip",b"invalid zip"),
         ]
         for filename,data in cases:
