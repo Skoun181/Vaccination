@@ -1,4 +1,4 @@
-# PetDiary 0.0.7 – Bedienungsanleitung
+# Vaccination 0.0.7 – Bedienungsanleitung
 
 [Zurück zur README](../README.md) · [Passwort zurücksetzen](PASSWORD_RESET.md)
 
@@ -6,7 +6,7 @@ Die Bilder sind schematische Illustrationen auf Basis des Oberflächenaufbaus, k
 
 ## 1. Ersteinrichtung und Anmeldung
 
-1. Installiere PetDiary nach der [README](../README.md).
+1. Installiere Vaccination nach der [README](../README.md).
 2. Öffne die Adresse deines Docker-Hosts mit Port 8080 im Browser.
 3. Erstelle einmalig deinen lokalen Benutzernamen und ein Passwort mit 12–256 Zeichen. Bestätige es.
 4. Du wirst auf die Übersicht weitergeleitet. Bei späteren Besuchen meldest du dich über die Login-Seite an.
@@ -17,7 +17,7 @@ Keine Standard-Zugangsdaten, keine Pflicht-.env und keine Cloud-Anmeldung. Ab 0.
 ### Einmaliges Setup-Token (Stable und Develop)
 
 - **Stable 0.0.7 und Develop:** Bei einer neuen Installation ist das Setup-Token erforderlich. Stable 0.0.6 benötigt es noch nicht.
-- **Dockhand:** Bei der ersten Einrichtung nach **„Einmaliges Setup-Token“** gefragt? In Dockhand den Container `petdiary-develop` öffnen, unter **Terminal / Console** `cat /data/setup-token` eingeben. Alternativ auf dem Docker-Host: `docker exec petdiary-develop cat /data/setup-token`.
+- **Dockhand:** Bei der ersten Einrichtung nach **„Einmaliges Setup-Token“** gefragt? In Dockhand den Container `vaccination-develop` öffnen, unter **Terminal / Console** `cat /data/setup-token` eingeben. Alternativ auf dem Docker-Host: `docker exec vaccination-develop cat /data/setup-token`.
 - Wenn `PETDIARY_SETUP_TOKEN` als Umgebungsvariable gesetzt ist, gilt dieser Wert statt der Datei. Bei bereits eingerichteten Konten wird kein neues Token benötigt.
 
 Das Token niemals öffentlich teilen. [Vollständige Setup-Anleitung](SETUP_TOKEN.md).
@@ -84,7 +84,7 @@ Wähle eine oder mehrere Dateien im Akteneintrag aus. Unterstützt: PDF, JPEG, P
 4. Füge bei Bedarf ein Foto oder PDF des Nachweises an.
 5. Trage unter **Erinnern am** einen gewünschten Termin ein. Ohne eigenes Datum wird bei Impfungen das Gültigkeitsende übernommen.
 
-Beispiel: Der Nachweis ist bis 15.12.2027 gültig, erinnert werden möchtest du am 01.12.2027. Das sind unterschiedliche Angaben. PetDiary berechnet keine medizinischen Impfintervalle.
+Beispiel: Der Nachweis ist bis 15.12.2027 gültig, erinnert werden möchtest du am 01.12.2027. Das sind unterschiedliche Angaben. Vaccination berechnet keine medizinischen Impfintervalle.
 
 Der Bereich umfasst auch Vorsorgeeinträge wie Entwurmungen, Parasitenbehandlungen und Tollwut-Antikörpertests. Er ist eine private Abschrift und kein amtlicher EU-Heimtierausweis, keine tierärztliche Bescheinigung und kein Ersatz für erforderliche Originaldokumente bei Reisen.
 
@@ -109,7 +109,7 @@ Im Dashboard kannst du die Woche wechseln und nach Tier filtern. Markiere jede t
 
 Unter **Separate Erinnerung** kann zusätzlich ein Nachkontrolltermin eingetragen werden. Die täglichen Gaben benötigen kein zusätzliches Erinnerungsdatum.
 
-Der lokale Präparatekatalog ist ein Startkatalog und keine vollständige behördliche Arzneimitteldatenbank. Die Produktstärke ist nicht die verordnete Dosierung. Die Eingabe und Verabreichung von Medikamenten erfolgen nach tierärztlicher Anweisung; PetDiary prüft keine Eignung, Wechselwirkungen oder Dosierungen.
+Der lokale Präparatekatalog ist ein Startkatalog und keine vollständige behördliche Arzneimitteldatenbank. Die Produktstärke ist nicht die verordnete Dosierung. Die Eingabe und Verabreichung von Medikamenten erfolgen nach tierärztlicher Anweisung; Vaccination prüft keine Eignung, Wechselwirkungen oder Dosierungen.
 
 ## 6. Erinnerungen
 
@@ -123,7 +123,7 @@ Die [ausführliche Home-Assistant-Anleitung](HOME_ASSISTANT.md) enthält alle Sc
 
 ![Home Assistant – schematische Vorschau](images/home-assistant.svg)
 
-Die Erinnerungs-API verwendet ohne days-Parameter 365 Tage. Bestehende HA-URLs mit days=30 in secrets.yaml auf days=365 umstellen und HA neu starten. Die API ist nur lesend. Gaben werden in PetDiary abgehakt, nicht in Home Assistant.
+Die Erinnerungs-API verwendet ohne days-Parameter 365 Tage. Bestehende HA-URLs mit days=30 in secrets.yaml auf days=365 umstellen und HA neu starten. Die API ist nur lesend. Gaben werden in Vaccination abgehakt, nicht in Home Assistant.
 
 ## 8. Einstellungen und Wartung
 
@@ -150,3 +150,8 @@ Unter **Einstellungen → Daten sichern und umziehen** lässt sich ein portables
 ## Erscheinungsbild
 
 Unter Einstellungen → Erscheinungsbild wähle System, Hell oder Dunkel. Die Auswahl bleibt im jeweiligen Browser gespeichert.
+
+
+## Personenprofile (Entwicklungsvorschau)
+
+Wähle auf der Startseite **+ Person hinzufügen**. Impfdaten, Chargen und nächste dokumentierte Termine lassen sich wie bei Tierprofilen erfassen. Der Personen-Impfpass enthält ausschließlich Impfungen. Der Humanpräparate-Katalog umfasst aktuell nur die erfassten eigenen Humanpräparate; keine vollständige Arzneimitteldatenbank.

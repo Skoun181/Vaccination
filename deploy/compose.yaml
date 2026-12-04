@@ -1,7 +1,7 @@
 # Build the image locally from the corresponding root compose file first; no registry release yet.
 services:
   vaccination:
-        image: vaccination:local
+    image: vaccination:local
     container_name: vaccination
     restart: unless-stopped
     environment:

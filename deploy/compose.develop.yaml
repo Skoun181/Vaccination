@@ -3,7 +3,7 @@
 name: vaccination-develop
 services:
   vaccination:
-        image: vaccination:develop-local
+    image: vaccination:develop-local
     container_name: vaccination-develop
     restart: unless-stopped
     environment:
