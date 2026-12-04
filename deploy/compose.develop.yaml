@@ -1,0 +1,32 @@
+# GHCR development preview; separate from the stable deployment.
+name: petdiary-develop
+services:
+  petdiary:
+    image: ghcr.io/skoun181/petdiary:develop
+    container_name: petdiary-develop
+    restart: unless-stopped
+    environment:
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}
+      PETDIARY_TRUSTED_PROXY_IPS: ${PETDIARY_TRUSTED_PROXY_IPS:-}
+      PETDIARY_OIDC_ISSUER: ${PETDIARY_OIDC_ISSUER:-}
+      PETDIARY_OIDC_CLIENT_ID: ${PETDIARY_OIDC_CLIENT_ID:-}
+      PETDIARY_OIDC_CLIENT_SECRET: ${PETDIARY_OIDC_CLIENT_SECRET:-}
+      PETDIARY_OIDC_REDIRECT_URI: ${PETDIARY_OIDC_REDIRECT_URI:-}
+      PETDIARY_OIDC_GROUP: ${PETDIARY_OIDC_GROUP:-petdiary-admins}
+      PETDIARY_SESSION_IDLE_MINUTES: ${PETDIARY_SESSION_IDLE_MINUTES:-30}
+      PETDIARY_SESSION_MAX_MINUTES: ${PETDIARY_SESSION_MAX_MINUTES:-480}
+    ports:
+      - "8081:8080"
+    volumes:
+      - petdiary-develop-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+volumes:
+  petdiary-develop-data:
+    name: petdiary-develop-data
