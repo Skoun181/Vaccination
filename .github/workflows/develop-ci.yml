@@ -1,17 +1,30 @@
-name: Develop CI
+name: Develop CI and GHCR
+
 on:
   push:
     branches: [develop]
   pull_request:
     branches: [stable]
   workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: vaccination-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.ref || github.ref_name }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -21,4 +34,14 @@ jobs:
       - run: docker compose -f compose.yaml config --quiet
       - run: docker compose -f deploy/compose.develop.yaml config --quiet
       - run: docker compose -f deploy/compose.yaml config --quiet
-      - run: docker build -t vaccination:ci .
+      - name: Build development image
+        run: docker build --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" -t ghcr.io/skoun181/vaccination:develop .
+      - name: Publish develop image
+        if: github.ref == 'refs/heads/develop' && github.event_name != 'pull_request'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+          docker push ghcr.io/skoun181/vaccination:develop
+          docker logout ghcr.io
