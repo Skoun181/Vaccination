@@ -14,7 +14,7 @@ def drop_plan_columns(con):
             con.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
 
 
-class PetDiaryTest(unittest.TestCase):
+class VaccinationTest(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -47,6 +47,25 @@ class PetDiaryTest(unittest.TestCase):
         r=self.post("/pets/new",name=name,species="Katze")
         self.assertEqual(r.status_code,303)
         return r.location
+
+    def test_person_vaccinations_and_catalog_isolation(self):
+        human = self.post("/pets/new?profile=person", name="Alex", birth="1990-01-01")
+        self.assertEqual(human.status_code, 303)
+        person = human.location
+        animal = self.pet("Milo")
+        today = date.today().isoformat()
+        due = (date.today() + timedelta(days=7)).isoformat()
+        self.assertEqual(self.post(person+"/records/new", kind="vaccine", title="Impfung", day=today, due=due, product="Human-Testpräparat").status_code, 303)
+        self.assertEqual(self.post(animal+"/records/new", kind="vaccine", title="Tierimpfung", day=today, due=due, product="Tier-Testpräparat").status_code, 303)
+        data = self.client.get("/api/v1/vaccinations?profile_type=person", headers=self.api).get_json()
+        self.assertEqual(data["count"], 1)
+        self.assertEqual(data["next"]["profile_name"], "Alex")
+        self.assertEqual(data["next"]["profile_type"], "person")
+        self.assertIn("Human-Testpräparat".encode(), self.client.get(person+"/records/new").data)
+        self.assertNotIn("Tier-Testpräparat".encode(), self.client.get(person+"/records/new").data)
+        self.assertNotIn("Human-Testpräparat".encode(), self.client.get(animal+"/records/new").data)
+        self.assertIn(b"Alex", self.client.get(person+"?tab=passport").data)
+        self.assertEqual(self.app.test_client().get("/api/v1/vaccinations").status_code, 401)
 
     def test_auth_and_csrf(self):
         self.assertEqual(self.app.test_client().get("/").location,"/login")
@@ -181,7 +200,7 @@ class PetDiaryTest(unittest.TestCase):
         from reset_password import reset_password
         a=self.pet("Recovery")
         self.assertEqual(self.post(a+"/records/new",kind="note",title="Behalten",day="2026-12-01").status_code,303)
-        path=Path(self.tmp.name)/"petdiary.sqlite3"
+        path=Path(self.tmp.name)/"vaccination.sqlite3"
         with self.assertRaises(ValueError):
             reset_password(path,"short")
         self.assertEqual(reset_password(path,"new-password-1234"),"admin")
@@ -246,7 +265,7 @@ class PetDiaryTest(unittest.TestCase):
         self.assertEqual(self.client.get(edit).status_code,200)
         import sqlite3
         from pathlib import Path
-        with sqlite3.connect(Path(self.tmp.name)/"petdiary.sqlite3") as con:
+        with sqlite3.connect(Path(self.tmp.name)/"vaccination.sqlite3") as con:
             a=con.execute("SELECT id FROM records WHERE product='Praxis A'").fetchone()[0]
         form.update(extra_0_id=str(a),extra_1_id=str(b["record_id"]),extra_2_id=str(c["record_id"]),notes="Kontrolle")
         self.assertEqual(self.post(edit,**form).status_code,303)
@@ -327,7 +346,7 @@ class PetDiaryTest(unittest.TestCase):
             headers={"Accept":"application/json"})
         self.assertEqual(response.status_code,200,response.get_data(as_text=True)[:300] if response.status_code!=200 else "")
         self.assertIn("application/zip",response.content_type)
-        self.assertIn("petdiary-backup-",response.headers["Content-Disposition"])
+        self.assertIn("vaccination-backup-",response.headers["Content-Disposition"])
         result=response.data
         response.close()
         return result
@@ -349,7 +368,7 @@ class PetDiaryTest(unittest.TestCase):
         self.assertEqual(med["count"],6)
         rid=med["medications"][0]["record_id"]
         self.assertEqual(self.post(f"/medications/{rid}/check",day="2026-11-20",clock="08:00",action="mark").status_code,303)
-        with sqlite3.connect(Path(self.tmp.name)/"petdiary.sqlite3") as con:
+        with sqlite3.connect(Path(self.tmp.name)/"vaccination.sqlite3") as con:
             secret=con.execute("SELECT value FROM app_settings WHERE key='session_secret'").fetchone()[0]
             tokenhash=con.execute("SELECT value FROM app_settings WHERE key='api_token_hash'").fetchone()[0]
             pwdhash=con.execute("SELECT password_hash FROM admin_account").fetchone()[0]
@@ -357,9 +376,9 @@ class PetDiaryTest(unittest.TestCase):
                                   category="vet",title="Rechnung",amount="125,50",refund="50,25",notes="").status_code,303)
         exported=self.make_portable_backup()
         with zipfile.ZipFile(io.BytesIO(exported)) as archive:
-            self.assertEqual(set(archive.namelist()),{"manifest.json","petdiary.sqlite3"})
+            self.assertEqual(set(archive.namelist()),{"manifest.json","vaccination.sqlite3"})
             meta=json.loads(archive.read("manifest.json"))
-            raw=archive.read("petdiary.sqlite3")
+            raw=archive.read("vaccination.sqlite3")
             self.assertEqual(meta["schema_version"],4)
             self.assertEqual(meta["app_version"],(Path(__file__).resolve().parents[1] / "VERSION").read_text().strip())
             self.assertEqual(hashlib.sha256(raw).hexdigest(),meta["database_sha256"])
@@ -397,7 +416,7 @@ class PetDiaryTest(unittest.TestCase):
                               "species":"Hund"}).status_code,303)
             imported=other.post("/settings/backups/import",
                  data={"csrf":csrftoken,"current_password":newpass,"confirm_text":"ERSETZEN",
-                       "confirm_overwrite":"yes","backup":(io.BytesIO(exported),"petdiary.zip")},
+                       "confirm_overwrite":"yes","backup":(io.BytesIO(exported),"vaccination.zip")},
                  headers={"Accept":"application/json"})
             self.assertEqual(imported.status_code,200,imported.get_data(as_text=True))
             data=imported.get_json()
@@ -414,9 +433,9 @@ class PetDiaryTest(unittest.TestCase):
                   headers={"Authorization":"Bearer "+other_token}).get_json()
             self.assertEqual(checks["count"],5)
             self.assertEqual(other.get("/api/v1/reminders",headers=self.api).status_code,401)
-            with sqlite3.connect(Path(newdir)/"petdiary.sqlite3") as con:
+            with sqlite3.connect(Path(newdir)/"vaccination.sqlite3") as con:
                 self.assertEqual(con.execute("SELECT username FROM admin_account").fetchone()[0],"different")
-            safety=Path(newdir)/".petdiary-safety-backups"/data["safety_backup"]
+            safety=Path(newdir)/".vaccination-safety-backups"/data["safety_backup"]
             self.assertTrue(safety.is_file())
             with sqlite3.connect(safety) as con:
                 self.assertEqual(con.execute("SELECT name FROM pets").fetchone()[0],"Alter Bestand")
@@ -433,17 +452,17 @@ class PetDiaryTest(unittest.TestCase):
         exported=self.make_portable_backup()
         with zipfile.ZipFile(io.BytesIO(exported)) as source:
             manifest=json.loads(source.read("manifest.json"))
-            database=source.read("petdiary.sqlite3")
+            database=source.read("vaccination.sqlite3")
         def modified_zip(meta, payload=database, badname=None):
             buff=io.BytesIO()
             with zipfile.ZipFile(buff,"w",compression=zipfile.ZIP_DEFLATED) as target:
                 target.writestr("manifest.json",json.dumps(meta))
-                target.writestr(badname or "petdiary.sqlite3",payload)
+                target.writestr(badname or "vaccination.sqlite3",payload)
             return buff.getvalue()
         cases=[
             ("wrong-hash.zip",modified_zip({**manifest,"database_sha256":"0"*64})),
             ("future-schema.zip",modified_zip({**manifest,"schema_version":99})),
-            ("traversal.zip",modified_zip(manifest,badname="../petdiary.sqlite3")),
+            ("traversal.zip",modified_zip(manifest,badname="../vaccination.sqlite3")),
             ("not-zip.zip",b"invalid zip"),
         ]
         for filename,data in cases:
@@ -453,7 +472,7 @@ class PetDiaryTest(unittest.TestCase):
                 headers={"Accept":"application/json"})
             self.assertEqual(response.status_code,400,(filename,response.get_data(as_text=True)))
             self.assertIn(b"Sicher behalten",self.client.get("/").data)
-        safety=Path(self.tmp.name)/".petdiary-safety-backups"
+        safety=Path(self.tmp.name)/".vaccination-safety-backups"
         self.assertFalse(safety.exists())
         wrong=self.client.post("/settings/backups/export",
             data={"csrf":self.csrf,"current_password":"not-right"},
@@ -530,7 +549,7 @@ class PetDiaryTest(unittest.TestCase):
         self.assertNotIn("240,00 €".encode(),view)
         self.assertEqual(self.post("/costs/1/edit",**{**data,"record_id":["1","3"]}).status_code,200)
         root=Path(self.tmp.name)
-        dbpath=root/"petdiary.sqlite3"
+        dbpath=root/"vaccination.sqlite3"
         with sqlite3.connect(dbpath) as con:
             self.assertEqual(con.execute("SELECT record_id FROM cost_records ORDER BY record_id").fetchall(),[(1,),(2,)])
         exported=self.make_portable_backup()
@@ -592,7 +611,7 @@ class PetDiaryTest(unittest.TestCase):
         self.pet("Legacy")
         root=Path(self.tmp.name)
         legacy=root/"legacy.sqlite3"
-        source=sqlite3.connect(root/"petdiary.sqlite3")
+        source=sqlite3.connect(root/"vaccination.sqlite3")
         dest=sqlite3.connect(legacy)
         source.backup(dest)
         source.close()

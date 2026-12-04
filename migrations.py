@@ -1,4 +1,4 @@
-"""Additive migrations for existing PetDiary databases."""
+"""Additive migrations for existing Vaccination databases."""
 
 SCHEMA_VERSION = 4
 PLAN_COLUMNS = {
@@ -10,7 +10,7 @@ PLAN_COLUMNS = {
 def migrate(con):
     version = con.execute("PRAGMA user_version").fetchone()[0]
     if version > SCHEMA_VERSION:
-        raise RuntimeError("Die Datenbank gehört zu einer neueren PetDiary-Version.")
+        raise RuntimeError("Die Datenbank gehört zu einer neueren Vaccination-Version.")
     for table, additions in (
         ("pets", ("features", "tattoo_location")),
         ("records", ("dose", "dose_unit", "duration", "dose_times")),

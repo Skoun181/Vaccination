@@ -21,7 +21,7 @@ def effective_start(con, previous, proposed, today):
 
 def calendar_rows(con, start, end, tz, pet_id=None):
     args = [end.isoformat(), start.isoformat(), end.isoformat()]
-    sql = """SELECT r.*, p.name AS pet FROM records r JOIN pets p ON p.id=r.pet_id
+    sql = """SELECT r.*, p.name AS pet, p.species FROM records r JOIN pets p ON p.id=r.pet_id
              WHERE ((r.kind='med' AND r.duration!='' AND r.day<=?)
                  OR EXISTS (SELECT 1 FROM dose_checks d WHERE d.record_id=r.id AND d.day BETWEEN ? AND ?))"""
     if pet_id is not None:
@@ -38,7 +38,7 @@ def calendar_rows(con, start, end, tz, pet_id=None):
                  for key in ("product", "dose", "dose_unit")}
         result.append(dict(id=f'{record["id"]}:{day}:{clock}', record_id=record["id"],
                            entry_id=record["parent_id"] or record["id"], pet_id=record["pet_id"],
-                           pet=record["pet"], title=record["title"], product=entry["product"],
+                           pet=record["pet"], profile_id=record["pet_id"], profile_name=record["pet"], profile_type="person" if record["species"] == "Mensch" else "animal", title=record["title"], product=entry["product"],
                            dose=entry["dose"], unit=entry["dose_unit"], day=day, time=clock,
                            scheduled_at=moment.isoformat() if moment else None, done=check is not None))
 

@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 from app import create_app
 
 
-ISSUER = "https://auth.example.test/application/o/petdiary-develop/"
+ISSUER = "https://auth.example.test/application/o/vaccination-develop/"
 
 
 class OIDCSessionTests(unittest.TestCase):
@@ -16,12 +16,12 @@ class OIDCSessionTests(unittest.TestCase):
         self.provider = Mock()
         self.provider.authorize_redirect.return_value = ("redirect", 302)
         config = dict(TESTING=True, DATA_DIR=self.temp.name, SETUP_TOKEN="setup-test-token",
-                      SESSION_COOKIE_SECURE=True, PETDIARY_SESSION_IDLE_MINUTES=1,
-                      PETDIARY_SESSION_MAX_MINUTES=5, PETDIARY_OIDC_ISSUER=ISSUER,
-                      PETDIARY_OIDC_CLIENT_ID="petdiary-develop",
-                      PETDIARY_OIDC_CLIENT_SECRET="fake-client-secret",
-                      PETDIARY_OIDC_REDIRECT_URI="https://pet.example.test/auth/oidc/callback",
-                      PETDIARY_OIDC_GROUP="petdiary-admins")
+                      SESSION_COOKIE_SECURE=True, VACCINATION_SESSION_IDLE_MINUTES=1,
+                      VACCINATION_SESSION_MAX_MINUTES=5, VACCINATION_OIDC_ISSUER=ISSUER,
+                      VACCINATION_OIDC_CLIENT_ID="vaccination-develop",
+                      VACCINATION_OIDC_CLIENT_SECRET="fake-client-secret",
+                      VACCINATION_OIDC_REDIRECT_URI="https://pet.example.test/auth/oidc/callback",
+                      VACCINATION_OIDC_GROUP="vaccination-admins")
         with patch("authlib.integrations.flask_client.OAuth.register", return_value=self.provider):
             self.app = create_app(config)
         self.client = self.app.test_client()
@@ -60,7 +60,7 @@ class OIDCSessionTests(unittest.TestCase):
         page = self.get("/login")
         self.assertIn(b"Mit authentik anmelden", page.data)
         self.assertIn("form-action 'self' https://auth.example.test", page.headers["Content-Security-Policy"])
-        self.assertEqual(self.oidc_login(["petdiary-admins"]).status_code, 303)
+        self.assertEqual(self.oidc_login(["vaccination-admins"]).status_code, 303)
         self.assertEqual(self.get("/").status_code, 200)
         self.post("/logout")
         self.assertEqual(self.local_login().status_code, 303)
@@ -101,7 +101,7 @@ class OIDCSessionTests(unittest.TestCase):
         self.assertEqual(self.get("/").status_code, 303)
 
     def test_absolute_expiry_even_when_active(self):
-        self.assertEqual(self.oidc_login(["petdiary-admins"]).status_code, 303)
+        self.assertEqual(self.oidc_login(["vaccination-admins"]).status_code, 303)
         now = int(time.time())
         with self.client.session_transaction(base_url=self.base) as sess:
             sess["started_at"] = now - 301
@@ -110,9 +110,9 @@ class OIDCSessionTests(unittest.TestCase):
 
     def test_incomplete_oidc_config_preserves_local_login(self):
         self.app = create_app(dict(TESTING=True, DATA_DIR=self.temp.name,
-                                   PETDIARY_OIDC_ISSUER=ISSUER,
-                                   PETDIARY_OIDC_CLIENT_ID="", PETDIARY_OIDC_CLIENT_SECRET="",
-                                   PETDIARY_OIDC_REDIRECT_URI=""))
+                                   VACCINATION_OIDC_ISSUER=ISSUER,
+                                   VACCINATION_OIDC_CLIENT_ID="", VACCINATION_OIDC_CLIENT_SECRET="",
+                                   VACCINATION_OIDC_REDIRECT_URI=""))
         self.client = self.app.test_client()
         self.assertNotIn(b"Mit authentik anmelden", self.get("/login").data)
         self.assertEqual(self.local_login().status_code, 303)
@@ -130,7 +130,7 @@ class OIDCSessionTests(unittest.TestCase):
         self.assertEqual(self.local_login().status_code, 303)
         response = self.get("/settings")
         self.assertEqual(response.status_code, 200)
-        for value in (b"SSO / authentik", b"petdiary-admins", b"petdiary-develop",
+        for value in (b"SSO / authentik", b"vaccination-admins", b"vaccination-develop",
                       b"Hinterlegt (verborgen)", b"/help/sso", b"/help/home-assistant",
                       b"1 Minuten", b"5 Minuten"):
             self.assertIn(value, response.data)
@@ -138,17 +138,17 @@ class OIDCSessionTests(unittest.TestCase):
         sso = self.get("/help/sso")
         self.assertEqual(sso.status_code, 200)
         self.assertIn(b"Include claims in ID token", sso.data)
-        self.assertIn(b"${PETDIARY_OIDC_CLIENT_SECRET}", sso.data)
+        self.assertIn(b"${VACCINATION_OIDC_CLIENT_SECRET}", sso.data)
         self.assertNotIn(b"fake-client-secret", sso.data)
         ha = self.get("/help/home-assistant")
         self.assertEqual(ha.status_code, 200)
         self.assertIn(b"{{ value_json.count }}", ha.data)
-        self.assertIn(b"!secret petdiary_authorization", ha.data)
-        self.assertIn(b"Bearer DEIN_PETDIARY_API_TOKEN", ha.data)
+        self.assertIn(b"!secret vaccination_authorization", ha.data)
+        self.assertIn(b"Bearer DEIN_VACCINATION_API_TOKEN", ha.data)
         self.assertNotIn(b"fake-client-secret", ha.data)
 
     def test_help_displays_current_sso_login(self):
-        self.assertEqual(self.oidc_login(["petdiary-admins"]).status_code, 303)
+        self.assertEqual(self.oidc_login(["vaccination-admins"]).status_code, 303)
         self.assertIn(b"authentik (OIDC)", self.get("/settings").data)
 
     def test_activity_requires_csrf(self):

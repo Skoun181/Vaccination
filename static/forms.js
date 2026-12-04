@@ -234,7 +234,7 @@ document.querySelectorAll("form[data-backup]").forEach(form=>{
       }
       if(exporting){
         const filename=/filename\*?=(?:UTF-8''|")?([^";]+)/i.exec(response.headers.get("Content-Disposition")||"")?.[1]||
-            "petdiary-backup.zip";
+            "vaccination-backup.zip";
         const blob=await response.blob();
         const url=URL.createObjectURL(blob);
         const download=document.createElement("a");

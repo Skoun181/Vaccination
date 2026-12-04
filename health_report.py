@@ -17,9 +17,9 @@ def health_pdf(pet, records, attachments, checks, categories, created):
     def para(value, style="BodyText"):
         clean = "".join(c for c in str(value) if ord(c) >= 32 or c in "\n\t")
         return Paragraph(escape(clean).replace("\n","<br/>"), styles[style])
-    story = [para("PetDiary | Gesundheitsakte", "Heading1"), para(pet["name"],"Heading2"),
+    story = [para("Vaccination | Gesundheitsakte", "Heading1"), para(pet["name"],"Heading2"),
              para("Erstellt: " + created + " · Private Dokumentation, kein amtlicher Impfpass.", "Meta")]
-    for key,label in (("species","Tierart"),("breed","Rasse"),("birth","Geburtsdatum"),("sex","Geschlecht"),
+    for key,label in (("species","Profiltyp"),("breed","Rasse"),("birth","Geburtsdatum"),("sex","Geschlecht"),
                       ("color","Fellfarbe"),("features","Merkmale"),("chip","Mikrochip"),("chip_date","Chipdatum"),
                       ("chip_location","Chipposition"),("tattoo","Tätowierung"),("tattoo_location","Position"),
                       ("owner","Halter"),("owner_contact","Kontakt"),("passport","Ausweisnummer"),
@@ -45,10 +45,10 @@ def health_pdf(pet, records, attachments, checks, categories, created):
         canvas.saveState()
         canvas.setFont("Helvetica",9)
         canvas.setFillColor(colors.HexColor("#36554e"))
-        canvas.drawString(42,28,"PetDiary · Vertraulich")
+        canvas.drawString(42,28,"Vaccination · Vertraulich")
         canvas.drawRightString(A4[0]-42,28,"Seite "+str(doc.page))
         canvas.restoreState()
     SimpleDocTemplate(result,pagesize=A4,leftMargin=42,rightMargin=42,topMargin=42,bottomMargin=48,
-                      title="PetDiary Gesundheitsakte",author="PetDiary").build(story,onFirstPage=footer,onLaterPages=footer)
+                      title="Vaccination Gesundheitsakte",author="Vaccination").build(story,onFirstPage=footer,onLaterPages=footer)
     result.seek(0)
     return result

@@ -73,17 +73,17 @@ def create_app(config=None):
             app.logger.warning("Invalid %s; using default %s", key, default)
             return default
 
-    idle_seconds = minutes("PETDIARY_SESSION_IDLE_MINUTES", 30, 1, 1440) * 60
-    absolute_seconds = minutes("PETDIARY_SESSION_MAX_MINUTES", 480, 1, 10080) * 60
+    idle_seconds = minutes("VACCINATION_SESSION_IDLE_MINUTES", 30, 1, 1440) * 60
+    absolute_seconds = minutes("VACCINATION_SESSION_MAX_MINUTES", 480, 1, 10080) * 60
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(seconds=absolute_seconds)
     def setting(key, default=""):
         return str(app.config.get(key, os.getenv(key, default))).strip()
 
-    issuer = setting("PETDIARY_OIDC_ISSUER")
-    client_id = setting("PETDIARY_OIDC_CLIENT_ID")
-    client_secret = setting("PETDIARY_OIDC_CLIENT_SECRET")
-    redirect_uri = setting("PETDIARY_OIDC_REDIRECT_URI")
-    required_group = setting("PETDIARY_OIDC_GROUP", "petdiary-admins")
+    issuer = setting("VACCINATION_OIDC_ISSUER")
+    client_id = setting("VACCINATION_OIDC_CLIENT_ID")
+    client_secret = setting("VACCINATION_OIDC_CLIENT_SECRET")
+    redirect_uri = setting("VACCINATION_OIDC_REDIRECT_URI")
+    required_group = setting("VACCINATION_OIDC_GROUP", "vaccination-admins")
     oidc_client = None
     oidc_context = ""
     oidc_origin = ""
@@ -114,12 +114,12 @@ def create_app(config=None):
             app.logger.warning("Optional OIDC configuration invalid; local login remains available")
 
     tz = ZoneInfo(app.config["TZ"])
-    app.config.setdefault("SETUP_TOKEN", os.getenv("PETDIARY_SETUP_TOKEN", ""))
-    app.config.setdefault("TRUSTED_PROXY_IPS", os.getenv("PETDIARY_TRUSTED_PROXY_IPS", ""))
+    app.config.setdefault("SETUP_TOKEN", os.getenv("VACCINATION_SETUP_TOKEN", ""))
+    app.config.setdefault("TRUSTED_PROXY_IPS", os.getenv("VACCINATION_TRUSTED_PROXY_IPS", ""))
     proxies = {ip_address(value.strip()) for value in app.config["TRUSTED_PROXY_IPS"].split(",") if value.strip()}
     folder = Path(app.config["DATA_DIR"])
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / "petdiary.sqlite3"
+    path = folder / "vaccination.sqlite3"
     uploads = folder / ".uploads"
     uploads.mkdir(mode=0o700, exist_ok=True)
 
@@ -143,7 +143,7 @@ def create_app(config=None):
 
     with db() as con:
         if con.execute("PRAGMA user_version").fetchone()[0] > SCHEMA_VERSION:
-            raise RuntimeError("Die Datenbank gehört zu einer neueren PetDiary-Version.")
+            raise RuntimeError("Die Datenbank gehört zu einer neueren Vaccination-Version.")
         con.execute("PRAGMA journal_mode=WAL")
         con.executescript(SCHEMA+COST_SCHEMA)
         con.execute("BEGIN IMMEDIATE")
@@ -364,7 +364,7 @@ def create_app(config=None):
             if not isinstance(groups, list) or required_group not in groups:
                 session.clear()
                 app.logger.warning("OIDC login rejected: phase=group_authorization groups_present=%s", isinstance(groups, list))
-                return page("login", login_error="Dein authentik-Konto ist nicht für PetDiary freigegeben."),403
+                return page("login", login_error="Dein authentik-Konto ist nicht für Vaccination freigegeben."),403
             a = account()
             if a is None:
                 raise ValueError("Local account not initialized")
@@ -559,7 +559,7 @@ def create_app(config=None):
         return result
 
     def reminder_rows(con, days=None):
-        sql = """SELECT r.id,r.pet_id,p.name AS pet,r.kind,r.title,r.due
+        sql = """SELECT r.id,r.pet_id,p.name AS pet,p.species,r.kind,r.title,r.due
                  FROM records r JOIN pets p ON p.id=r.pet_id
                  WHERE r.done=0 AND r.due!='' """
         args = ()
@@ -569,6 +569,9 @@ def create_app(config=None):
         rows = [dict(r) for r in con.execute(sql+"ORDER BY r.due,r.id",args)]
         for r in rows:
             r["days_left"]=(date.fromisoformat(r["due"])-today()).days
+            r["profile_id"] = r["pet_id"]
+            r["profile_name"] = r["pet"]
+            r["profile_type"] = "person" if r["species"] == "Mensch" else "animal"
         return rows
 
     @app.get("/healthz")
@@ -650,10 +653,17 @@ def create_app(config=None):
     def pet_edit(pid=None):
         with db() as con:
             pet=item(con,"pets",pid) if pid is not None else {}
+            human = pet.get("species") == "Mensch" or (pid is None and (request.args.get("profile") == "person" or request.form.get("profile") == "person" or request.form.get("species", "").strip().casefold() == "mensch"))
             if request.method=="POST":
                 try:
                     d=values(PET_FIELDS,("birth","chip_date","issued"))
-                    if not d["name"] or not d["species"]: raise ValueError("Name und Tierart sind Pflicht.")
+                    if human:
+                        d["species"] = "Mensch"
+                        for key in ("breed","color","chip","chip_date","chip_location","tattoo","tattoo_location","owner"):
+                            d[key] = ""
+                    elif d["species"].casefold() == "mensch":
+                        raise ValueError("Der Profiltyp kann nicht geändert werden.")
+                    if not d["name"] or not d["species"]: raise ValueError("Name und Profiltyp sind Pflicht.")
                     photo=request.files.get("photo")
                     photo_data=None
                     if photo and photo.filename:
@@ -676,7 +686,7 @@ def create_app(config=None):
                 except ValueError as e:
                     flash(str(e),"error")
                     pet={**pet,**request.form.to_dict()}
-            return page("pet_edit",pet=pet,pid=pid,has_photo=bool(con.execute("SELECT 1 FROM pet_photos WHERE pet_id=?",(pid,)).fetchone()))
+            return page("pet_edit",pet=pet,pid=pid,human=human,has_photo=bool(con.execute("SELECT 1 FROM pet_photos WHERE pet_id=?",(pid,)).fetchone()))
 
     @app.get("/pets/<int:pid>/photo")
     def pet_photo(pid):
@@ -712,7 +722,7 @@ def create_app(config=None):
             for f in files: groups.setdefault(f["record_id"],[]).append(dict(f))
             for r in records: r["files"]=groups.get(r["id"],[])
         if tab=="passport":
-            records=[r for r in records if r["kind"] in ("vaccine","titer","parasite","worm")]
+            records=[r for r in records if r["kind"] in (("vaccine",) if pet["species"] == "Mensch" else ("vaccine","titer","parasite","worm"))]
         elif category in CATEGORIES:
             records=[r for r in records if r["kind"]==category or (category=="med" and r["medicines"])]
         return page("pet",pet=pet,records=records,tab=tab,category=category)
@@ -801,7 +811,7 @@ def create_app(config=None):
             for a in con.execute("SELECT a.record_id,a.name FROM attachments a JOIN records r ON r.id=a.record_id WHERE r.pet_id=? ORDER BY a.id",(pid,)):
                 attachments.setdefault(a["record_id"],[]).append(a["name"])
             checks={r[0]:r[1] for r in con.execute("SELECT d.record_id,count(*) FROM dose_checks d JOIN records r ON r.id=d.record_id WHERE r.pet_id=? GROUP BY d.record_id",(pid,))}
-        return send_file(health_pdf(pet,records,attachments,checks,CATEGORIES,today().isoformat()),mimetype="application/pdf",as_attachment=True,download_name=f"PetDiary-Gesundheitsakte-{pid}-{today().isoformat()}.pdf")
+        return send_file(health_pdf(pet,records,attachments,checks,CATEGORIES,today().isoformat()),mimetype="application/pdf",as_attachment=True,download_name=f"Vaccination-Gesundheitsakte-{pid}-{today().isoformat()}.pdf")
 
     def read_files():
         uploads=[]
@@ -921,7 +931,7 @@ def create_app(config=None):
                         done=record["done"] if record["due"]==d["due"] else 0
                         schedule_from=effective_start(con,record,d,today())
                         con.execute("UPDATE records SET "+",".join(k+"=?" for k in RECORD_FIELDS)+",done=?,schedule_from=? WHERE id=?",[*d.values(),done,schedule_from,rid])
-                    if d["product"]:
+                    if d["product"] and pet["species"] != "Mensch":
                         con.execute("INSERT OR IGNORE INTO products(name) VALUES (?)",(d["product"],))
                     if planned is not None:
                         retained={mid for mid,_ in planned if mid is not None}
@@ -936,13 +946,20 @@ def create_app(config=None):
                             else:
                                 schedule_from=effective_start(con,existing[mid],med,today())
                                 con.execute("UPDATE records SET "+",".join(k+"=?" for k in RECORD_FIELDS)+",schedule_from=? WHERE id=? AND parent_id=?",[*med.values(),schedule_from,mid,rid])
-                            con.execute("INSERT OR IGNORE INTO products(name) VALUES (?)",(med["product"],))
+                            if pet["species"] != "Mensch":
+                                con.execute("INSERT OR IGNORE INTO products(name) VALUES (?)",(med["product"],))
                     con.executemany("INSERT INTO attachments(record_id,name,mime,data) VALUES (?,?,?,?)",[(rid,*f) for f in uploads])
                     return redirect(url_for("pet_detail",pid=pid),303)
                 except (ValueError,OverflowError) as e:
                     flash(str(e),"error")
                     record={**record,**request.form.to_dict(),"dose_times":",".join(request.form.getlist("dose_clock")) or request.form.get("dose_times","")}
-            products,product_hints=product_suggestions([r[0] for r in con.execute("SELECT name FROM products ORDER BY name COLLATE NOCASE")],pet["species"])
+            if pet["species"] == "Mensch":
+                # Separate human documentation choices from veterinary products. No suitability inference.
+                names = [r[0] for r in con.execute("SELECT DISTINCT r.product FROM records r JOIN pets p ON p.id=r.pet_id WHERE p.species=? AND r.product!=? ORDER BY r.product COLLATE NOCASE", ("Mensch", ""))]
+                products = sorted({n.casefold(): n for n in names}.values(), key=str.casefold)
+                product_hints = {n: "Eigene Human-Dokumentation · ungeprüft" for n in products}
+            else:
+                products,product_hints=product_suggestions([r[0] for r in con.execute("SELECT name FROM products ORDER BY name COLLATE NOCASE")],pet["species"])
             return page("record_edit",pet=pet,record=record,rid=rid,files=files,products=products,product_hints=product_hints,extras=extras)
 
     @app.post("/records/<int:rid>/delete")
@@ -997,6 +1014,26 @@ def create_app(config=None):
         return jsonify(count=len(rows),overdue=sum(r["days_left"]<0 for r in rows),
                        due_today=sum(r["days_left"]==0 for r in rows),
                        next=all_rows[0] if all_rows else None,reminders=rows,as_of=today().isoformat())
+
+    @app.get("/api/v1/vaccinations")
+    def api_vaccinations():
+        try:
+            days = int(request.args.get("days", "365"))
+            if not 0 <= days <= 3650: raise ValueError()
+            profile = request.args.get("profile_id")
+            profile = int(profile) if profile is not None else None
+            if profile is not None and profile < 1: raise ValueError()
+            kind = request.args.get("profile_type", "")
+            if kind not in ("", "person", "animal"): raise ValueError()
+        except (ValueError, OverflowError):
+            return jsonify(error="Invalid days, profile_id or profile_type"), 400
+        with db() as con:
+            rows = [r for r in reminder_rows(con, days) if r["kind"] == "vaccine" and (profile is None or r["profile_id"] == profile) and (not kind or r["profile_type"] == kind)]
+        upcoming = [r for r in rows if r["days_left"] >= 0]
+        next_by_profile = {}
+        for r in upcoming:
+            next_by_profile.setdefault(str(r["profile_id"]), r)
+        return jsonify(count=len(rows), overdue=sum(r["days_left"] < 0 for r in rows), next=upcoming[0] if upcoming else None, next_by_profile=list(next_by_profile.values()), vaccinations=rows, as_of=today().isoformat())
 
     @app.errorhandler(413)
     def too_large(e):

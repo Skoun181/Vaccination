@@ -1,19 +1,19 @@
-# Development preview only. Isolated from the production PetDiary stack.
-name: petdiary-develop
+# Development preview only. Isolated from the production Vaccination stack.
+name: vaccination-develop
 services:
-  petdiary:
+  vaccination:
     build:
       context: .
-    image: petdiary:develop-local
-    container_name: petdiary-develop
+    image: vaccination:develop-local
+    container_name: vaccination-develop
     restart: unless-stopped
     environment:
       COOKIE_SECURE: ${COOKIE_SECURE:-0}
-      PETDIARY_TRUSTED_PROXY_IPS: ${PETDIARY_TRUSTED_PROXY_IPS:-}
+      VACCINATION_TRUSTED_PROXY_IPS: ${VACCINATION_TRUSTED_PROXY_IPS:-}
     ports:
-      - "8081:8080"
+      - "8083:8080"
     volumes:
-      - petdiary-develop-data:/data
+      - vaccination-develop-data:/data
     read_only: true
     tmpfs:
       - /tmp:size=64m,mode=1777
@@ -23,5 +23,5 @@ services:
       - no-new-privileges:true
     init: true
 volumes:
-  petdiary-develop-data:
-    name: petdiary-develop-data
+  vaccination-develop-data:
+    name: vaccination-develop-data

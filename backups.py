@@ -1,4 +1,4 @@
-"""Portable, credential-free PetDiary backups and atomic data restores.
+"""Portable, credential-free Vaccination backups and atomic data restores.
 
 The downloadable SQLite snapshot intentionally omits admin_account and app_settings.
 An internal pre-import snapshot is retained under /data with strict permissions,
@@ -21,7 +21,7 @@ from pathlib import Path
 from migrations import PLAN_COLUMNS, SCHEMA_VERSION, hydrate_dose_history
 
 LOG = logging.getLogger(__name__)
-BACKUP_FORMAT = "petdiary-portable"
+BACKUP_FORMAT = "vaccination-portable"
 FORMAT_VERSION = 1
 MAX_ARCHIVE_BYTES = 256 * 1024 * 1024
 MAX_DATABASE_BYTES = 1024 * 1024 * 1024
@@ -33,8 +33,8 @@ SCHEMA2_TABLES = LEGACY_TABLES + ("costs",)
 BACKUP_TABLES = SCHEMA2_TABLES + ("cost_records",)
 TABLES_BY_VERSION = {1: LEGACY_TABLES, 2: SCHEMA2_TABLES, 3: BACKUP_TABLES, 4: BACKUP_TABLES}
 DELETE_ORDER = ("cost_records", "costs", "dose_checks", "attachments", "pet_photos", "records", "pets", "products")
-BACKUP_MEMBERS = {"manifest.json", "petdiary.sqlite3"}
-SAFETY_FOLDER = ".petdiary-safety-backups"
+BACKUP_MEMBERS = {"manifest.json", "vaccination.sqlite3"}
+SAFETY_FOLDER = ".vaccination-safety-backups"
 CHUNK = 1024 * 1024
 
 
@@ -120,7 +120,7 @@ def _verify_tables(source, destination):
 
 def _safe_manifest(manifest):
     if not isinstance(manifest, dict) or manifest.get("format") != BACKUP_FORMAT:
-        raise BackupError("Das ist keine gültige PetDiary-Sicherungsdatei.")
+        raise BackupError("Das ist keine gültige Vaccination-Sicherungsdatei.")
     if type(manifest.get("format_version")) is not int or manifest["format_version"] != FORMAT_VERSION:
         raise BackupError("Die Sicherungsversion wird nicht unterstützt.")
     if type(manifest.get("schema_version")) is not int or manifest["schema_version"] not in TABLES_BY_VERSION:
@@ -141,10 +141,10 @@ def _safe_manifest(manifest):
 
 def create_portable_backup(database, data_dir, app_version):
     """Return (temporary directory, archive path, counts); caller must cleanup."""
-    temporary = tempfile.TemporaryDirectory(prefix=".petdiary-export-", dir=data_dir)
+    temporary = tempfile.TemporaryDirectory(prefix=".vaccination-export-", dir=data_dir)
     try:
         folder = Path(temporary.name)
-        snapshot = folder / "petdiary.sqlite3"
+        snapshot = folder / "vaccination.sqlite3"
         _snapshot(database, snapshot)
         sanitizing = _connect(snapshot)
         try:
@@ -183,11 +183,11 @@ def create_portable_backup(database, data_dir, app_version):
             "credentials": "excluded",
             "note": "Tier- und Gesundheitsdaten können vertraulich sein. Sicher aufbewahren.",
         }
-        filename = "petdiary-backup-" + created.strftime("%Y-%m-%d-%H%M%S") + ".zip"
+        filename = "vaccination-backup-" + created.strftime("%Y-%m-%d-%H%M%S") + ".zip"
         archive = folder / filename
         with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as output:
             output.writestr("manifest.json", json.dumps(meta, indent=2, ensure_ascii=False))
-            output.write(snapshot, "petdiary.sqlite3")
+            output.write(snapshot, "vaccination.sqlite3")
         if archive.stat().st_size > MAX_ARCHIVE_BYTES:
             raise BackupError("Das ZIP überschreitet die maximale Exportgröße (256 MiB).")
         LOG.info("Portable backup created: pets=%d records=%d attachments=%d",
@@ -240,7 +240,7 @@ def _inspect_archive(archive, dest):
             _safe_manifest(manifest)
             total = 0
             digest = hashlib.sha256()
-            with zipped.open("petdiary.sqlite3") as source, dest.open("xb") as destination:
+            with zipped.open("vaccination.sqlite3") as source, dest.open("xb") as destination:
                 dest.chmod(0o600)
                 for block in iter(lambda: source.read(CHUNK), b""):
                     total += len(block)
@@ -324,13 +324,13 @@ def restore_portable_backup(file, database, data_dir, default_products):
     SQLite transaction keeps the previous state intact if any insertion fails.
     """
     if not file or not file.filename or not file.filename.lower().endswith(".zip"):
-        raise BackupError("Bitte eine von PetDiary exportierte ZIP-Datei auswählen.")
-    temporary = tempfile.TemporaryDirectory(prefix=".petdiary-import-", dir=data_dir)
+        raise BackupError("Bitte eine von Vaccination exportierte ZIP-Datei auswählen.")
+    temporary = tempfile.TemporaryDirectory(prefix=".vaccination-import-", dir=data_dir)
     try:
         folder = Path(temporary.name)
         archive = folder / "incoming.zip"
         _save_upload(file, archive)
-        incoming = folder / "petdiary.sqlite3"
+        incoming = folder / "vaccination.sqlite3"
         manifest = _inspect_archive(archive, incoming)
         source = _connect(incoming, readonly=True)
         try:
@@ -375,7 +375,7 @@ if __name__ == "__main__":
     # Offline converter for installations older than the browser export feature.
     # No Flask, live credentials or Docker Hub access required.
     import argparse
-    parser=argparse.ArgumentParser(description="Create a credential-free PetDiary ZIP from an existing SQLite snapshot.")
+    parser=argparse.ArgumentParser(description="Create a credential-free Vaccination ZIP from an existing SQLite snapshot.")
     parser.add_argument("export", choices=["export"])
     parser.add_argument("--database", required=True, type=Path, help="Existing SQLite database or offline snapshot")
     parser.add_argument("--output-dir", required=True, type=Path, help="Directory for the ZIP file")

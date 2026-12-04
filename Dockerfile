@@ -1,8 +1,8 @@
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
-LABEL org.opencontainers.image.title="PetDiary" org.opencontainers.image.version="0.0.7" org.opencontainers.image.source="https://github.com/Skoun181/PetDiary"
-RUN groupadd --gid 10001 petdiary && useradd --uid 10001 --gid 10001 --no-create-home petdiary && mkdir -p /data && chown 10001:10001 /data
+LABEL org.opencontainers.image.title="Vaccination" org.opencontainers.image.version="0.0.7" org.opencontainers.image.source="https://github.com/Skoun181/Vaccination"
+RUN groupadd --gid 10001 vaccination && useradd --uid 10001 --gid 10001 --no-create-home vaccination && mkdir -p /data && chown 10001:10001 /data
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py finance.py health_report.py backups.py catalog.py medications.py migrations.py reset_password.py VERSION ./

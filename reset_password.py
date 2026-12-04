@@ -1,4 +1,4 @@
-"""Local administrator recovery. Run inside the PetDiary container."""
+"""Local administrator recovery. Run inside the Vaccination container."""
 import getpass
 import os
 import secrets
@@ -12,7 +12,7 @@ def reset_password(db_path, password):
         raise ValueError("Passwort muss 12–256 Zeichen enthalten.")
     path = Path(db_path)
     if not path.is_file():
-        raise ValueError("Keine vorhandene PetDiary-Datenbank gefunden.")
+        raise ValueError("Keine vorhandene Vaccination-Datenbank gefunden.")
     con = sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, timeout=10)
     try:
         with con:
@@ -28,10 +28,10 @@ def reset_password(db_path, password):
 
 
 def main():
-    path = Path(os.getenv("DATA_DIR", "/data")) / "petdiary.sqlite3"
+    path = Path(os.getenv("DATA_DIR", "/data")) / "vaccination.sqlite3"
     try:
         if not path.is_file():
-            raise ValueError("Keine vorhandene PetDiary-Datenbank gefunden.")
+            raise ValueError("Keine vorhandene Vaccination-Datenbank gefunden.")
         if not os.isatty(0):
             raise ValueError("Interaktives Terminal erforderlich (docker exec -it).")
         password = getpass.getpass("Neues Passwort: ")
